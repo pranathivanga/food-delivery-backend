@@ -42,22 +42,50 @@ public class DeliveryAssignmentService {
         return orderRepository.save(order);
     }
 
-    public Order declineAndReassign(String orderId, String partnerEmail, double restaurantLat, double restaurantLon) {
+
+    public Order declineAndReassign(String orderId, String partnerEmail,
+                                    double restaurantLat, double restaurantLon) {
+
         DeliveryPartner declining = partnerRepository.findByEmail(partnerEmail)
                 .orElseThrow(() -> new IllegalStateException("Delivery partner not found"));
+
         if (declining.getAssignedOrderIds().remove(orderId)) {
-            declining.setCurrentWorkload(Math.max(0, declining.getCurrentWorkload() - 1));
-            declining.setAvailable(declining.isActive() && declining.getCurrentWorkload() < declining.getMaxWorkload());
-            partnerRepository.save(declining);
+            declining.setCurrentWorkload(
+                    Math.max(0, declining.getCurrentWorkload() - 1));
         }
+
+        // Temporarily exclude the declining partner
+        declining.setAvailable(false);
+        partnerRepository.save(declining);
+
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalStateException("Order not found"));
+
         order.setAssignedPartnerId(null);
         order.setAssignedPartnerName(null);
         order.setDeliveryAssignmentStatus("REASSIGNMENT_REQUIRED");
         orderRepository.save(order);
-        return assign(orderId, restaurantLat, restaurantLon);
+
+        try {
+            Order reassigned = assign(orderId, restaurantLat, restaurantLon);
+
+            // Restore the declining partner's availability
+            declining.setAvailable(
+                    declining.isActive()
+                            && declining.getCurrentWorkload() < declining.getMaxWorkload());
+            partnerRepository.save(declining);
+
+            return reassigned;
+
+        } catch (RuntimeException ex) {
+            declining.setAvailable(
+                    declining.isActive()
+                            && declining.getCurrentWorkload() < declining.getMaxWorkload());
+            partnerRepository.save(declining);
+            throw ex;
+        }
     }
+
 
     public DeliveryPartner setAvailability(String email, boolean available) {
         DeliveryPartner partner = partnerRepository.findByEmail(email)
