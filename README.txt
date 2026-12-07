@@ -1,61 +1,120 @@
 # Swiggy Backend Clone
 
-A food delivery backend system built using **Java, Spring Boot, MongoDB, and Spring Security**. The project implements core food delivery workflows along with intelligent features for fraud detection, restaurant discovery, dynamic pricing, delivery partner assignment, real-time order tracking, and personalized recommendations.
+A food-delivery backend application built using **Java, Spring Boot, MongoDB, and Spring Security**. It provides REST APIs for authentication, restaurant discovery, order management, fraud detection, dynamic delivery pricing, delivery-partner assignment, real-time order tracking, and personalized restaurant recommendations.
 
-## Overview
+<p align="center">
+  <b>Live API:</b>
+  <a href="https://swiggy-backend-clone-81tl.onrender.com">Render Deployment</a>
+  |
+  <a href="https://swiggy-backend-clone-81tl.onrender.com/api/health">Health Check</a>
+</p>
 
-This project replicates the backend architecture of a modern food delivery platform. It provides REST APIs for customers, restaurants, administrators, and delivery partners, with authentication and role-based access control.
+## Features
 
-The system focuses on making food ordering more reliable and efficient through intelligent backend features.
+### 1. Authentication and Authorization
+- User registration and login.
+- JWT-based authentication.
+- BCrypt password hashing.
+- Role-based access control for administrative endpoints.
+- Protected APIs using Spring Security.
 
-## Tech Stack
+### 2. Fraud Detection
+- Detects multiple orders within a short time window.
+- Identifies repeated coupon usage.
+- Evaluates cancellation and refund patterns.
+- Calculates fraud-risk scores.
+- Flags suspicious orders for manual review.
 
-| Category | Technologies |
+### 3. Advanced Restaurant Search
+- Search by restaurant name and keywords.
+- Filter by cuisine.
+- Filter by minimum rating.
+- Filter by vegetarian availability.
+- Filter by maximum delivery time.
+- Combine filters and sort results.
+
+Example:
+```http
+GET /api/restaurants/search?cuisine=Indian&rating=4.0&maxDeliveryTime=40&vegetarian=true&sortBy=rating
+```
+
+### 4. Dynamic Surge Pricing
+- Configurable base delivery fee.
+- Peak-hour pricing multipliers.
+- Demand-based pricing using recent order volume.
+- Configurable demand thresholds and time windows.
+- Administrative surge-pricing settings.
+
+Example:
+```http
+POST /api/orders/calculate-delivery-fee
+```
+
+Request:
+```json
+{
+  "restaurantId": "RESTAURANT_ID"
+}
+```
+
+### 5. Smart Delivery Assignment
+- Automatically assigns eligible delivery partners.
+- Considers availability, workload, and distance.
+- Updates partner workload after assignment.
+- Supports partner rejection and reassignment.
+
+Endpoints:
+```http
+POST /api/delivery/orders/{orderId}/assign
+POST /api/delivery/orders/{orderId}/decline
+```
+
+### 6. Real-Time Order Tracking
+- Validates permitted order-status transitions.
+- Maintains order status history.
+- Stores update timestamps and notes.
+- Publishes notifications using WebSocket and STOMP.
+
+WebSocket endpoint:
+```text
+/ws
+```
+
+Order subscription:
+```text
+/topic/orders/{orderId}
+```
+
+### 7. Personalized Restaurant Recommendations
+- Analyzes customer order history.
+- Identifies cuisine preferences.
+- Matches previously ordered food items with restaurant tags.
+- Calculates recommendation scores using cuisine, food matches, ratings, and popularity.
+- Excludes previously ordered restaurants.
+- Removes duplicate restaurant recommendations.
+- Sorts results by recommendation score.
+
+Endpoint:
+```http
+GET /api/restaurants/recommendations/{userId}
+```
+
+## Technology Stack
+
+| Technology | Purpose |
 |---|---|
-| Language | Java 21 |
-| Backend Framework | Spring Boot |
-| Database | MongoDB Atlas |
-| Security | Spring Security, JWT |
-| Real-time Communication | WebSocket, STOMP |
-| Build Tool | Maven |
-| API Testing | Postman |
-| Version Control | Git, GitHub |
-| Deployment | Render |
-
-## Key Features
-
-### 1. Fraud Detection & Order Validation
-- Calculates risk scores based on suspicious ordering patterns.
-- Identifies unusual cancellations, coupon usage, and refund activity.
-- Flags suspicious orders for administrative review.
-- Supports order approval, rejection, and temporary user restrictions.
-
-### 2. Advanced Restaurant Search
-- Search restaurants using cuisine and text-based queries.
-- Filter by rating, price, delivery time, and vegetarian options.
-- Supports popularity-based discovery.
-- Uses MongoDB indexing and aggregation for efficient querying.
-
-### 3. Dynamic Surge Pricing
-- Calculates delivery charges based on demand and order volume.
-- Supports time-based pricing adjustments.
-- Persists calculated delivery charges with orders.
-
-### 4. Smart Delivery Partner Assignment
-- Assigns delivery partners based on proximity and availability.
-- Considers partner workload and location.
-- Supports delivery partner availability updates.
-- Handles order decline and reassignment workflows.
-
-### 5. Real-Time Order Tracking
-- Supports order lifecycle and status updates.
-- Uses WebSocket and STOMP for real-time communication.
-- Publishes order updates for customer notifications.
-
-### 6. Restaurant Recommendations
-- Recommends restaurants based on customer ordering history.
-- Considers cuisine preferences, restaurant popularity, and other relevant signals.
-- Excludes previously ordered restaurants according to the recommendation logic.
+| Java | Programming language |
+| Spring Boot | Backend framework |
+| Spring Security | Authentication and authorization |
+| JWT | Stateless authentication |
+| BCrypt | Password hashing |
+| MongoDB Atlas | Database |
+| Spring Data MongoDB | Database access |
+| MongoTemplate | Custom MongoDB queries |
+| WebSocket / STOMP | Real-time notifications |
+| Maven | Build and dependency management |
+| Postman | API testing |
+| Render | Cloud deployment |
 
 ## Architecture
 
@@ -63,117 +122,156 @@ The application follows a layered architecture:
 
 ```text
 Client / Postman
-      |
-      v
-REST API Controllers
-      |
-      v
-Service Layer
-      |
-      v
-Repository Layer
-      |
-      v
-MongoDB Atlas
+       |
+       v
+Spring Security + JWT Filter
+       |
+       v
+    Controllers
+       |
+       v
+     Services
+       |
+       v
+Repositories / MongoTemplate
+       |
+       v
+     MongoDB
 ```
 
-Additional components:
-- Spring Security and JWT authentication
-- WebSocket communication for real-time updates
-- Role-based access for customers, administrators, and delivery partners
-
-## Project Structure
+For real-time order updates:
 
 ```text
-src/main/java/com/elevance_skills/swiggy_backend_clone/
-│
-├── config/
-├── controller/
-├── dto/
-├── model/
-├── repository/
-├── security/
-└── service/
+Order Status Update
+        |
+        v
+OrderTrackingService
+        |
+        +----> MongoDB Status History
+        |
+        +----> STOMP Message Broker
+                    |
+                    v
+             WebSocket Subscribers
 ```
 
-## Getting Started
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Health check |
+| POST | `/api/auth/register` | Register a customer |
+| POST | `/api/auth/login` | Authenticate a customer |
+| POST | `/api/orders/create` | Create an order |
+| GET | `/api/orders` | Retrieve customer orders |
+| GET | `/api/orders/{orderId}` | Retrieve an order |
+| POST | `/api/orders/cancel/{orderId}` | Cancel an order |
+| GET | `/api/restaurants/search` | Search and filter restaurants |
+| GET | `/api/restaurants/recommendations/{userId}` | Get personalized recommendations |
+| POST | `/api/orders/calculate-delivery-fee` | Calculate delivery fee |
+| GET | `/api/admin/surge-settings` | View surge settings |
+| PUT | `/api/admin/surge-settings` | Update surge settings |
+| POST | `/api/delivery/orders/{orderId}/assign` | Assign delivery partner |
+| POST | `/api/delivery/orders/{orderId}/decline` | Decline and reassign delivery |
+| PUT | `/api/orders/update-status/{orderId}` | Update order status |
+
+**Note:** Protected endpoints require a valid JWT. Administrative endpoints require the ADMIN role.
+
+## Running Locally
 
 ### Prerequisites
-
 - Java 21
 - Maven
-- MongoDB Atlas account
-- Postman
+- MongoDB or MongoDB Atlas account
+- Git
 
 ### 1. Clone the repository
 
 ```bash
 git clone YOUR_GITHUB_REPOSITORY_URL
-cd swiggy_backend_clone
+cd YOUR_PROJECT_DIRECTORY
 ```
 
-### 2. Configure environment variables
+### 2. Configure environment
 
-Configure the following variables in your local environment or IDE run configuration:
+Configure the MongoDB connection and JWT signing secret using the property names expected by the application.
 
-```env
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-```
-
-Use the exact variable names referenced in your `application.properties`.
-
-Never commit database credentials, JWT secrets, or `.env` files to GitHub.
+Keep sensitive values in environment variables or an untracked local configuration file. Never commit database credentials, passwords, or JWT secrets.
 
 ### 3. Run the application
 
-```bash
-mvn clean install
-```
+Using Maven:
 
 ```bash
 mvn spring-boot:run
 ```
 
-The application runs locally at:
+On Windows, if the Maven wrapper is available:
 
-```text
-http://localhost:8083
+```bash
+mvnw.cmd spring-boot:run
 ```
 
-## API Testing
+### 4. Verify the application
 
-APIs can be tested using Postman.
+```http
+GET http://localhost:8083/api/health
+```
 
-The backend includes endpoints for:
-- User registration and login
-- Restaurant and menu operations
-- Order creation, retrieval, and cancellation
-- Fraud detection and administrative review
-- Restaurant search and filtering
-- Surge pricing
-- Delivery partner assignment
-- Order status tracking
-- Restaurant recommendations
+Expected response:
 
-Protected endpoints require JWT authentication.
+```json
+{
+  "status": "UP",
+  "service": "swiggy-backend"
+}
+```
+
+## Authentication Workflow
+
+1. Register a customer using `/api/auth/register`.
+2. Log in using `/api/auth/login`.
+3. Copy the JWT returned by the login endpoint.
+4. In Postman, select **Authorization → Bearer Token**.
+5. Add the token to protected API requests.
+
+Administrative endpoints require an account with the ADMIN role.
+
+## Testing
+
+The APIs were tested using Postman against the deployed Render service.
+
+Tested workflows include:
+
+- Authentication and protected API access.
+- Order creation, retrieval, and cancellation.
+- Restaurant search and combined filters.
+- Fraud detection and risk scoring.
+- Dynamic delivery-fee calculation.
+- Delivery-partner assignment and reassignment.
+- Order lifecycle transitions.
+- WebSocket connection and subscriptions.
+- Personalized recommendations and duplicate suppression.
 
 ## Deployment
 
-The backend is configured for deployment as a Render Web Service.
+**Platform:** Render  
+**Database:** MongoDB Atlas
 
-Deployment requires:
-- GitHub repository connection
-- Java/Maven build configuration
-- MongoDB Atlas connection string
-- JWT secret environment variable
+- Live API: https://swiggy-backend-clone-81tl.onrender.com
+- Health Check: https://swiggy-backend-clone-81tl.onrender.com/api/health
 
-Production API URL will be added after successful deployment.
+This repository contains a backend API, not a customer-facing frontend. Use the health-check URL to verify deployment availability and Postman to interact with protected endpoints.
 
-## Project Goal
+## Future Improvements
 
-The goal of this project is to build a scalable, secure, and intelligent food delivery backend while applying practical backend engineering concepts such as REST API development, database design, authentication, business logic, real-time communication, and cloud deployment.
+- Automated unit and integration tests.
+- OpenAPI / Swagger documentation.
+- Pagination and caching.
+- Centralized logging and monitoring.
+- Improved WebSocket subscription authorization.
+- Customer-facing frontend integration.
 
----
+## Author
 
-**Built with Java and Spring Boot.**
+Developed as part of the ElevanceSkills Technology Internship assignment.
